@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ทะเบียนคุมบันทึกข้อความ - โรงเรียนบ้านห้วยบง</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Kanit', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #1E3A8A 0%, #60A5FA 100%);
+        }
+        
+        .gradient-card {
+            background: linear-gradient(135deg, #1E3A8A 0%, #60A5FA 100%);
+        }
+        
+        .gradient-orange {
+            background: linear-gradient(135deg, #FDBA74 0%, #F472B6 100%);
+        }
+        
+        .gradient-red {
+            background: linear-gradient(135deg, #F472B6 0%, #8B5CF6 100%);
+        }
+        
+        .gradient-blue {
+            background: linear-gradient(135deg, #1E3A8A 0%, #60A5FA 100%);
+        }
+        
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1E3A8A;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .file-drop-zone {
+            border: 2px dashed #1E3A8A;
+            transition: all 0.3s ease;
+        }
+        
+        .file-drop-zone.dragover {
+            border-color: #60A5FA;
+            background-color: #eff6ff;
+        }
+        
+        .badge-purple { background: #8B5CF6; }
+        .badge-red { background: #F472B6; }
+        .badge-orange { background: #FDBA74; color: #333; }
+        .badge-yellow { background: #60A5FA; }
+        .badge-blue { background: #1E3A8A; }
+        
+        .table-container {
+            overflow-x: auto;
+            max-width: 100%;
+        }
+        
+        .modal {
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-6 shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-school text-3xl"></i>
+                    <div>
+                        <h1 class="text-2xl font-bold">ทะเบียนคุมบันทึกข้อความ</h1>
+                        <p class="text-purple-200">โรงเรียนบ้านห้วยบง</p>
+                    </div>
+                </div>
+                <div class="flex space-x-3">
+                    <button id="addRecordBtn" class="bg-white text-purple-700 px-6 py-2 rounded-lg font-medium hover:bg-gray-100 transition-colors flex items-center space-x-2">
+                        <i class="fas fa-plus"></i>
+                        <span>เพิ่มบันทึกใหม่</span>
+                    </button>
+                    <button id="statsBtn" class="bg-orange-500 text-white px-6 py-2 rounded-lg font-medium hover:bg-orange-600 transition-colors flex items-center space-x-2">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>ดูสถิติ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Home Page -->
+        <div id="homePage">
+            <!-- Dashboard Cards -->
+            <div id="dashboardCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                <!-- Cards will be generated dynamically -->
+            </div>
+
+            <!-- Filters -->
+            <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-filter mr-2 text-purple-600"></i>
+                    กรองข้อมูล
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ค้นหาเรื่อง</label>
+                        <input type="text" id="searchSubject" placeholder="ค้นหาเรื่อง..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อครู</label>
+                        <select id="filterTeacher" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">ทั้งหมด</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ฝ่ายงาน</label>
+                        <select id="filterDepartment" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">ทั้งหมด</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ช่วงวันที่</label>
+                        <div class="flex space-x-2">
+                            <input type="date" id="dateFrom" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <input type="date" id="dateTo" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 flex space-x-3">
+                    <button id="applyFilters" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-search mr-2"></i>กรอง
+                    </button>
+                    <button id="clearFilters" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                        <i class="fas fa-times mr-2"></i>ล้าง
+                    </button>
+                </div>
+            </div>
+
+            <!-- Records Table -->
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="p-6 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-800 flex items-center">
+                        <i class="fas fa-table mr-2 text-purple-600"></i>
+                        รายการบันทึกข้อความ
+                    </h3>
+                </div>
+                <div class="table-container">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('index')">
+                                    ลำดับ <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('recordNumber')">
+                                    เลขที่บันทึก <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('date')">
+                                    วันที่ <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    ชื่อครู
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    เรื่อง
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    ฝ่ายงาน
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    ไฟล์
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    จัดการ
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Records will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="px-6 py-3 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-gray-700">แสดง</span>
+                        <select id="recordsPerPage" class="px-2 py-1 border border-gray-300 rounded text-sm">
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                        </select>
+                        <span class="text-sm text-gray-700">รายการต่อหน้า</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button id="prevPage" class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-100 disabled:opacity-50" disabled>
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <span id="pageInfo" class="text-sm text-gray-700">หน้า 1 จาก 1</span>
+                        <button id="nextPage" class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-100 disabled:opacity-50" disabled>
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Page -->
+        <div id="statsPage" class="hidden">
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-chart-line mr-3 text-purple-600"></i>
+                    สถิติและรายงาน
+                </h2>
+                <button id="backToHome" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center space-x-2">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>กลับหน้าแรก</span>
+                </button>
+            </div>
+
+            <!-- Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Department Chart -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">จำนวนบันทึกแต่ละฝ่าย</h3>
+                    <div><canvas id="departmentChart"></canvas></div>
+                </div>
+
+                <!-- Timeline Chart -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">สถิติตามช่วงเวลา</h3>
+                        <select id="timeFilter" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="day">รายวัน</option>
+                            <option value="week">รายสัปดาห์</option>
+                            <option value="month">รายเดือน</option>
+                            <option value="year">รายปี</option>
+                        </select>
+                    </div>
+                    <div><canvas id="timelineChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Academic Year Chart -->
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-graduation-cap mr-2 text-purple-600"></i>
+                    สถิติตามปี
+                </h3>
+                <div><canvas id="academicYearChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Admin Page -->
+        <div id="adminPage" class="hidden">
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-cog mr-3 text-purple-600"></i>
+                    การตั้งค่าระบบ
+                </h2>
+                <div class="flex space-x-3">
+                    <button id="addNumberSetBtn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 transition-colors flex items-center space-x-2">
+                        <i class="fas fa-plus"></i>
+                        <span>เพิ่มชุดหมายเลข</span>
+                    </button>
+                    <button id="logoutBtn" class="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition-colors flex items-center space-x-2">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>ออกจากระบบ</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Number Sets Table -->
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="p-6 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-800 flex items-center">
+                        <i class="fas fa-list-ol mr-2 text-purple-600"></i>
+                        ชุดหมายเลขบันทึกข้อความ
+                    </h3>
+                </div>
+                <div class="table-container">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    หมายเลขเริ่มต้น
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    ปีการศึกษา
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    ชุดหมายเลขปัจจุบัน
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    สถานะ
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    จัดการ
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="numberSetsTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Number sets will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add/Edit Record Modal -->
+    <div id="recordModal" class="fixed inset-0 bg-black bg-opacity-50 modal hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-screen overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 id="modalTitle" class="text-xl font-semibold text-gray-800">เพิ่มบันทึกข้อความใหม่</h3>
+                    <button id="closeModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="recordForm" class="p-6 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">เลขที่บันทึกข้อความ</label>
+                        <input type="text" id="recordNumber" readonly class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600">
+                        <p class="text-xs text-gray-500 mt-1">หมายเลขจะถูกสร้างอัตโนมัติ</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">วันที่ *</label>
+                        <input type="date" id="recordDate" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อครูผู้ดำเนินการ *</label>
+                    <input type="text" id="teacherName" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">เรื่องบันทึกข้อความ *</label>
+                    <textarea id="recordSubject" required rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">ฝ่ายงาน *</label>
+                    <div class="flex space-x-2">
+                        <select id="department" required class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">เลือกฝ่ายงาน</option>
+                        </select>
+                        <button type="button" id="addDepartmentBtn" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors" title="เพิ่มฝ่ายงาน">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                        <button type="button" id="deleteDepartmentBtn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors" title="ลบฝ่ายงาน">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">อัพโหลดไฟล์เอกสาร</label>
+                    <div id="fileDropZone" class="file-drop-zone border-2 border-dashed border-purple-300 rounded-lg p-6 text-center cursor-pointer hover:border-purple-500 transition-colors">
+                        <i class="fas fa-cloud-upload-alt text-4xl text-purple-400 mb-2"></i>
+                        <p class="text-gray-600">ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</p>
+                        <input type="file" id="fileInput" class="hidden" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                    </div>
+                    <div id="filePreview" class="mt-3 hidden">
+                        <div class="flex items-center space-x-2 p-3 bg-gray-100 rounded-lg">
+                            <i class="fas fa-file text-purple-600"></i>
+                            <span id="fileName" class="text-sm text-gray-700"></span>
+                            <button type="button" id="removeFile" class="ml-auto text-red-500 hover:text-red-700">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+                    <button type="button" id="cancelBtn" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" id="saveBtn" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center space-x-2">
+                        <div id="saveSpinner" class="loading-spinner hidden"></div>
+                        <span id="saveText">บันทึก</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Department Modal -->
+    <div id="departmentModal" class="fixed inset-0 bg-black bg-opacity-50 modal hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800">เพิ่มฝ่ายงานใหม่</h3>
+            </div>
+            <form id="departmentForm" class="p-6">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อฝ่ายงาน</label>
+                    <input type="text" id="newDepartmentName" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancelDepartmentBtn" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                        เพิ่ม
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="fixed inset-0 bg-black bg-opacity-50 modal hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-semibold text-gray-800 flex items-center">
+                        <i class="fas fa-user-shield mr-2 text-purple-600"></i>
+                        เข้าสู่ระบบแอดมิน
+                    </h3>
+                    <button id="closeAdminLoginModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <form id="adminLoginForm" class="p-6">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อผู้ใช้</label>
+                        <input type="text" id="adminUsername" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">รหัสผ่าน</label>
+                        <input type="password" id="adminPassword" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" id="cancelAdminLoginBtn" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                        เข้าสู่ระบบ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add/Edit Number Set Modal -->
+    <div id="numberSetModal" class="fixed inset-0 bg-black bg-opacity-50 modal hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 id="numberSetModalTitle" class="text-xl font-semibold text-gray-800">เพิ่มชุดหมายเลขใหม่</h3>
+                    <button id="closeNumberSetModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <form id="numberSetForm" class="p-6">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">หมายเลขเริ่มต้น</label>
+                        <input type="text" id="startNumber" required placeholder="001" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ปีการศึกษา</label>
+                        <input type="number" id="academicYear" required placeholder="2568" min="2500" max="2600" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" id="cancelNumberSetBtn" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                        บันทึก
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating Admin Login Button -->
+    <button id="adminLoginBtn" class="fixed bottom-6 right-6 bg-purple-600 text-white p-4 rounded-full shadow-lg hover:bg-purple-700 transition-all duration-300 hover:scale-110 z-40">
+        <i class="fas fa-user-shield text-xl"></i>
+    </button>
+
+    <!-- Footer -->
+    <footer class="gradient-bg text-white py-6 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-purple-200">ทะเบียนคุมบันทึกข้อความ โรงเรียนบ้านห้วยบง</p>
+        </div>
+    </footer>
+
+    <script>
+        var records = [];
+        var departments = [];
+        var numberSets = [];
+        var currentNumberSet = null;
+        var currentPage = 1;
+        var recordsPerPage = 10;
+        var filteredRecords = [];
+        var sortField = '';
+        var sortDirection = 'asc';
+        var editingIndex = -1;
+        var editingRecordId = null;
+        var editingNumberSetIndex = -1;
+        var editingNumberSetId = null;
+        var departmentChart, timelineChart, academicYearChart;
+        var isAdminLoggedIn = false;
+        var selectedFile = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            showLoadingOverlay();
+            initializeApp();
+            setupEventListeners();
+        });
+
+        function showLoadingOverlay() {
+            Swal.fire({
+                title: 'กำลังโหลดข้อมูล...',
+                allowOutsideClick: false,
+                didOpen: function() {
+                    Swal.showLoading();
+                }
+            });
+        }
+
+        function hideLoadingOverlay() {
+            Swal.close();
+        }
+
+        function initializeApp() {
+            document.getElementById('recordDate').value = new Date().toISOString().split('T')[0];
+
+            loadAllData();
+        }
+
+        function loadAllData() {
+    // ใช้ Promise.all เพื่อโหลดข้อมูลทั้งหมดพร้อมกัน
+    Promise.all([
+        new Promise((resolve, reject) => {
+            google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .getAllRecords();
+        }),
+        new Promise((resolve, reject) => {
+            google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .getAllDepartments();
+        }),
+        new Promise((resolve, reject) => {
+            google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .getAllNumberSets();
+        }),
+        new Promise((resolve, reject) => {
+            google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .getCurrentNumberSet();
+        })
+    ])
+    .then(([recordsResult, deptsResult, setsResult, currentSetResult]) => {
+        records = recordsResult || [];
+        filteredRecords = records.slice();
+        departments = deptsResult || [];
+        numberSets = setsResult || [];
+        currentNumberSet = currentSetResult;
+
+        hideLoadingOverlay();
+        updateDashboard();
+        renderTable();
+        populateFilters();
+    })
+    .catch((error) => {
+        handleError(error);
+    });
+}
+
+        function handleError(error) {
+            hideLoadingOverlay();
+            console.error('Error:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: error.message || 'ไม่สามารถดำเนินการได้ กรุณาลองใหม่อีกครั้ง',
+                confirmButtonText: 'ตกลง'
+            });
+        }
+
+        function setupEventListeners() {
+            document.getElementById('addRecordBtn').addEventListener('click', function() { openModal(); });
+            document.getElementById('statsBtn').addEventListener('click', function() { showStatsPage(); });
+            document.getElementById('backToHome').addEventListener('click', function() { showHomePage(); });
+
+            document.getElementById('adminLoginBtn').addEventListener('click', function() { openAdminLoginModal(); });
+            document.getElementById('closeAdminLoginModal').addEventListener('click', function() { closeAdminLoginModal(); });
+            document.getElementById('cancelAdminLoginBtn').addEventListener('click', function() { closeAdminLoginModal(); });
+            document.getElementById('adminLoginForm').addEventListener('submit', handleAdminLogin);
+            document.getElementById('logoutBtn').addEventListener('click', function() { adminLogout(); });
+
+            document.getElementById('addNumberSetBtn').addEventListener('click', function() { openNumberSetModal(); });
+            document.getElementById('closeNumberSetModal').addEventListener('click', function() { closeNumberSetModal(); });
+            document.getElementById('cancelNumberSetBtn').addEventListener('click', function() { closeNumberSetModal(); });
+            document.getElementById('numberSetForm').addEventListener('submit', handleNumberSetSubmit);
+
+            document.getElementById('closeModal').addEventListener('click', function() { closeModal(); });
+            document.getElementById('cancelBtn').addEventListener('click', function() { closeModal(); });
+            document.getElementById('recordForm').addEventListener('submit', handleFormSubmit);
+
+            document.getElementById('addDepartmentBtn').addEventListener('click', function() { openDepartmentModal(); });
+            document.getElementById('deleteDepartmentBtn').addEventListener('click', function() { deleteDepartment(); });
+            document.getElementById('cancelDepartmentBtn').addEventListener('click', function() { closeDepartmentModal(); });
+            document.getElementById('departmentForm').addEventListener('submit', handleDepartmentSubmit);
+
+            setupFileUpload();
+
+            document.getElementById('applyFilters').addEventListener('click', applyFilters);
+            document.getElementById('clearFilters').addEventListener('click', clearFilters);
+
+            document.getElementById('recordsPerPage').addEventListener('change', function(e) {
+                recordsPerPage = parseInt(e.target.value);
+                currentPage = 1;
+                renderTable();
+            });
+            document.getElementById('prevPage').addEventListener('click', function() { changePage(-1); });
+            document.getElementById('nextPage').addEventListener('click', function() { changePage(1); });
+
+            document.getElementById('timeFilter').addEventListener('change', updateTimelineChart);
+        }
+
+        function setupFileUpload() {
+            var dropZone = document.getElementById('fileDropZone');
+            var fileInput = document.getElementById('fileInput');
+            var filePreview = document.getElementById('filePreview');
+            var fileName = document.getElementById('fileName');
+            var removeFile = document.getElementById('removeFile');
+
+            dropZone.addEventListener('click', function() { fileInput.click(); });
+
+            dropZone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+
+            dropZone.addEventListener('dragleave', function() {
+                dropZone.classList.remove('dragover');
+            });
+
+            dropZone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                var files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0]);
+                }
+            });
+
+            removeFile.addEventListener('click', function() {
+                fileInput.value = '';
+                selectedFile = null;
+                filePreview.classList.add('hidden');
+            });
+        }
+
+        function handleFileSelect(file) {
+            selectedFile = file;
+            var fileNameElem = document.getElementById('fileName');
+            var filePreview = document.getElementById('filePreview');
+
+            fileNameElem.textContent = file.name;
+            filePreview.classList.remove('hidden');
+        }
+
+        function fileToBase64(file, callback) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var base64 = e.target.result.split(',')[1];
+                callback(base64);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openAdminLoginModal() {
+            document.getElementById('adminLoginModal').classList.remove('hidden');
+        }
+
+        function closeAdminLoginModal() {
+            document.getElementById('adminLoginModal').classList.add('hidden');
+            document.getElementById('adminLoginForm').reset();
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            var username = document.getElementById('adminUsername').value;
+            var password = document.getElementById('adminPassword').value;
+
+            showLoadingOverlay();
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    hideLoadingOverlay();
+                    if (result.success) {
+                        isAdminLoggedIn = true;
+                        closeAdminLoginModal();
+                        showAdminPage();
+
+                        document.getElementById('addRecordBtn').style.display = 'none';
+                        document.getElementById('statsBtn').style.display = 'none';
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'เข้าสู่ระบบสำเร็จ!',
+                            text: 'ยินดีต้อนรับสู่หน้าแอดมิน',
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'เข้าสู่ระบบไม่สำเร็จ',
+                            text: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง',
+                            confirmButtonText: 'ตกลง'
+                        });
+                    }
+                })
+                .withFailureHandler(handleError)
+                .authenticateAdmin(username, password);
+        }
+
+        function adminLogout() {
+    Swal.fire({
+        title: 'ยืนยันการออกจากระบบ',
+        text: 'คุณต้องการออกจากระบบแอดมินหรือไม่?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#D32F2F',
+        cancelButtonColor: '#6B7280',
+        confirmButtonText: 'ออกจากระบบ',
+        cancelButtonText: 'ยกเลิก'
+    }).then(function(result) {
+        if (result.isConfirmed) {
+            isAdminLoggedIn = false;
+
+            document.getElementById('adminPage').classList.add('hidden');
+            showHomePage();
+
+            document.getElementById('addRecordBtn').style.display = 'flex';
+            document.getElementById('statsBtn').style.display = 'flex';
+
+            showLoadingOverlay();
+            
+            // ใช้ Promise.all เพื่อโหลดข้อมูลใหม่ทั้งหมด
+            Promise.all([
+                new Promise((resolve, reject) => {
+                    google.script.run
+                        .withSuccessHandler(resolve)
+                        .withFailureHandler(reject)
+                        .getAllRecords();
+                }),
+                new Promise((resolve, reject) => {
+                    google.script.run
+                        .withSuccessHandler(resolve)
+                        .withFailureHandler(reject)
+                        .getAllDepartments();
+                }),
+                new Promise((resolve, reject) => {
+                    google.script.run
+                        .withSuccessHandler(resolve)
+                        .withFailureHandler(reject)
+                        .getAllNumberSets();
+                }),
+                new Promise((resolve, reject) => {
+                    google.script.run
+                        .withSuccessHandler(resolve)
+                        .withFailureHandler(reject)
+                        .getCurrentNumberSet();
+                })
+            ])
+            .then(([recordsResult, deptsResult, setsResult, currentSetResult]) => {
+                records = recordsResult || [];
+                filteredRecords = records.slice();
+                departments = deptsResult || [];
+                numberSets = setsResult || [];
+                currentNumberSet = currentSetResult;
+
+                hideLoadingOverlay();
+                updateDashboard();
+                renderTable();
+                populateFilters();
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'ออกจากระบบแล้ว',
+                    text: 'ขอบคุณที่ใช้บริการ',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            })
+            .catch((error) => {
+                hideLoadingOverlay();
+                handleError(error);
+            });
+        }
+    });
+}
+
+        function showAdminPage() {
+            document.getElementById('homePage').classList.add('hidden');
+            document.getElementById('statsPage').classList.add('hidden');
+            document.getElementById('adminPage').classList.remove('hidden');
+            renderNumberSetsTable();
+        }
+
+        function openNumberSetModal(index) {
+            if (index === undefined) {
+                index = -1;
+            }
+            editingNumberSetIndex = index;
+            var modal = document.getElementById('numberSetModal');
+            var modalTitle = document.getElementById('numberSetModalTitle');
+            var form = document.getElementById('numberSetForm');
+
+            if (index >= 0) {
+                modalTitle.textContent = 'แก้ไขชุดหมายเลข';
+                editingNumberSetId = numberSets[index].id;
+                document.getElementById('startNumber').value = numberSets[index].startNumber;
+                document.getElementById('academicYear').value = numberSets[index].academicYear;
+            } else {
+                modalTitle.textContent = 'เพิ่มชุดหมายเลขใหม่';
+                editingNumberSetId = null;
+                form.reset();
+                document.getElementById('academicYear').value = new Date().getFullYear() + 543;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeNumberSetModal() {
+            document.getElementById('numberSetModal').classList.add('hidden');
+            editingNumberSetIndex = -1;
+            editingNumberSetId = null;
+        }
+
+        function handleNumberSetSubmit(e) {
+            e.preventDefault();
+
+            var startNumber = document.getElementById('startNumber').value;
+            var academicYear = parseInt(document.getElementById('academicYear').value);
+
+            var exists = numberSets.some(function(set, index) {
+                return set.startNumber === startNumber &&
+                       set.academicYear === academicYear &&
+                       index !== editingNumberSetIndex;
+            });
+
+            if (exists) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ข้อมูลซ้ำ',
+                    text: 'ชุดหมายเลขนี้มีอยู่แล้ว',
+                    confirmButtonText: 'ตกลง'
+                });
+                return;
+            }
+
+            var numberSetData = {
+                id: editingNumberSetId,
+                startNumber: startNumber,
+                academicYear: academicYear,
+                currentNumber: editingNumberSetIndex >= 0 ? numberSets[editingNumberSetIndex].currentNumber : startNumber,
+                isActive: editingNumberSetIndex >= 0 ? numberSets[editingNumberSetIndex].isActive : false
+            };
+
+            showLoadingOverlay();
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    hideLoadingOverlay();
+                    if (result.success) {
+                        google.script.run
+                            .withSuccessHandler(function(sets) {
+                                numberSets = sets || [];
+                                renderNumberSetsTable();
+                                closeNumberSetModal();
+
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'สำเร็จ!',
+                                    text: editingNumberSetIndex >= 0 ? 'แก้ไขชุดหมายเลขเรียบร้อยแล้ว' : 'เพิ่มชุดหมายเลขเรียบร้อยแล้ว',
+                                    timer: 1500,
+                                    showConfirmButton: false
+                                });
+                            })
+                            .withFailureHandler(handleError)
+                            .getAllNumberSets();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'เกิดข้อผิดพลาด',
+                            text: result.message || 'ไม่สามารถบันทึกข้อมูลได้',
+                            confirmButtonText: 'ตกลง'
+                        });
+                    }
+                })
+                .withFailureHandler(handleError)
+                .saveNumberSet(numberSetData);
+        }
+
+        function setCurrentNumberSet(index) {
+            showLoadingOverlay();
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    if (result.success) {
+                        google.script.run
+                            .withSuccessHandler(function(sets) {
+                                numberSets = sets || [];
+
+                                google.script.run
+                                    .withSuccessHandler(function(currentSet) {
+                                        currentNumberSet = currentSet;
+                                        hideLoadingOverlay();
+                                        renderNumberSetsTable();
+
+                                        Swal.fire({
+                                            icon: 'success',
+                                            title: 'ตั้งค่าสำเร็จ!',
+                                            text: 'ตั้งค่าชุดหมายเลขปัจจุบันเรียบร้อยแล้ว',
+                                            timer: 1500,
+                                            showConfirmButton: false
+                                        });
+                                    })
+                                    .withFailureHandler(handleError)
+                                    .getCurrentNumberSet();
+                            })
+                            .withFailureHandler(handleError)
+                            .getAllNumberSets();
+                    } else {
+                        hideLoadingOverlay();
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'เกิดข้อผิดพลาด',
+                            text: result.message || 'ไม่สามารถตั้งค่าได้',
+                            confirmButtonText: 'ตกลง'
+                        });
+                    }
+                })
+                .withFailureHandler(handleError)
+                .setActiveNumberSet(numberSets[index].id);
+        }
+
+        function deleteNumberSet(index) {
+            var numberSet = numberSets[index];
+
+            var isUsed = records.some(function(record) {
+                return record.recordNumber.includes('/' + numberSet.academicYear);
+            });
+
+            if (isUsed) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ไม่สามารถลบได้',
+                    text: 'ชุดหมายเลขนี้มีการใช้งานอยู่ในบันทึกข้อความ',
+                    confirmButtonText: 'ตกลง'
+                });
+                return;
+            }
+
+            Swal.fire({
+                title: 'ยืนยันการลบ',
+                text: 'คุณต้องการลบชุดหมายเลขนี้หรือไม่?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#D32F2F',
+                cancelButtonColor: '#6B7280',
+                confirmButtonText: 'ลบ',
+                cancelButtonText: 'ยกเลิก'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    showLoadingOverlay();
+
+                    google.script.run
+                        .withSuccessHandler(function(result) {
+                            if (result.success) {
+                                google.script.run
+                                    .withSuccessHandler(function(sets) {
+                                        numberSets = sets || [];
+
+                                        if (numberSet.isActive) {
+                                            google.script.run
+                                                .withSuccessHandler(function(currentSet) {
+                                                    currentNumberSet = currentSet;
+                                                    hideLoadingOverlay();
+                                                    renderNumberSetsTable();
+
+                                                    Swal.fire({
+                                                        icon: 'success',
+                                                        title: 'ลบสำเร็จ!',
+                                                        text: 'ลบชุดหมายเลขเรียบร้อยแล้ว',
+                                                        timer: 1500,
+                                                        showConfirmButton: false
+                                                    });
+                                                })
+                                                .withFailureHandler(handleError)
+                                                .getCurrentNumberSet();
+                                        } else {
+                                            hideLoadingOverlay();
+                                            renderNumberSetsTable();
+
+                                            Swal.fire({
+                                                icon: 'success',
+                                                title: 'ลบสำเร็จ!',
+                                                text: 'ลบชุดหมายเลขเรียบร้อยแล้ว',
+                                                timer: 1500,
+                                                showConfirmButton: false
+                                            });
+                                        }
+                                    })
+                                    .withFailureHandler(handleError)
+                                    .getAllNumberSets();
+                            } else {
+                                hideLoadingOverlay();
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'เกิดข้อผิดพลาด',
+                                    text: result.message || 'ไม่สามารถลบได้',
+                                    confirmButtonText: 'ตกลง'
+                                });
+                            }
+                        })
+                        .withFailureHandler(handleError)
+                        .deleteNumberSet(numberSet.id);
+                }
+            });
+        }
+
+        function renderNumberSetsTable() {
+            var tbody = document.getElementById('numberSetsTableBody');
+            tbody.innerHTML = '';
+
+            numberSets.forEach(function(numberSet, index) {
+                var row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+
+                var currentNumberDisplay = numberSet.currentNumber + '/' + numberSet.academicYear;
+                var statusBadge = numberSet.isActive
+                    ? '<span class="px-2 py-1 text-xs font-medium rounded-full bg-green-500 text-white">ใช้งานอยู่</span>'
+                    : '<span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-400 text-white">ไม่ใช้งาน</span>';
+
+                row.innerHTML =
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' + numberSet.startNumber + '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' + numberSet.academicYear + '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">' + currentNumberDisplay + '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap">' + statusBadge + '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">' +
+                        (!numberSet.isActive ? '<button onclick="setCurrentNumberSet(' + index + ')" class="text-green-600 hover:text-green-800" title="ตั้งเป็นชุดปัจจุบัน"><i class="fas fa-check-circle"></i></button>' : '') +
+                        '<button onclick="openNumberSetModal(' + index + ')" class="text-blue-600 hover:text-blue-800" title="แก้ไข"><i class="fas fa-edit"></i></button>' +
+                        '<button onclick="deleteNumberSet(' + index + ')" class="text-red-600 hover:text-red-800" title="ลบ"><i class="fas fa-trash"></i></button>' +
+                    '</td>';
+
+                tbody.appendChild(row);
+            });
+        }
+
+        function generateNextRecordNumber() {
+            if (!currentNumberSet) {
+                return 'ไม่มีชุดหมายเลข';
+            }
+
+            var usedNumbers = records
+                .filter(function(record) {
+                    return record.recordNumber.includes('/' + currentNumberSet.academicYear);
+                })
+                .map(function(record) {
+                    var numberPart = record.recordNumber.split('/')[0];
+                    return parseInt(numberPart) || 0;
+                })
+                .sort(function(a, b) { return b - a; });
+
+            var nextNumber;
+            if (usedNumbers.length === 0) {
+                nextNumber = parseInt(currentNumberSet.startNumber);
+            } else {
+                nextNumber = usedNumbers[0] + 1;
+            }
+
+            var formattedNumber = nextNumber.toString();
+            while (formattedNumber.length < currentNumberSet.startNumber.length) {
+                formattedNumber = '0' + formattedNumber;
+            }
+
+            return formattedNumber + '/' + currentNumberSet.academicYear;
+        }
+
+        function openModal(index) {
+            if (index === undefined) {
+                index = -1;
+            }
+            editingIndex = index;
+            var modal = document.getElementById('recordModal');
+            var modalTitle = document.getElementById('modalTitle');
+            var form = document.getElementById('recordForm');
+
+            if (index >= 0) {
+                modalTitle.textContent = 'แก้ไขบันทึกข้อความ';
+                editingRecordId = records[index].id;
+                populateForm(records[index]);
+            } else {
+                modalTitle.textContent = 'เพิ่มบันทึกข้อความใหม่';
+                editingRecordId = null;
+                form.reset();
+                document.getElementById('recordDate').value = new Date().toISOString().split('T')[0];
+                document.getElementById('filePreview').classList.add('hidden');
+                selectedFile = null;
+
+                document.getElementById('recordNumber').value = generateNextRecordNumber();
+            }
+
+            populateDepartmentSelect();
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('recordModal').classList.add('hidden');
+            editingIndex = -1;
+            editingRecordId = null;
+            selectedFile = null;
+        }
+
+        function populateForm(record) {
+            document.getElementById('recordNumber').value = record.recordNumber;
+            document.getElementById('recordDate').value = record.date;
+            document.getElementById('teacherName').value = record.teacherName;
+            document.getElementById('recordSubject').value = record.subject;
+            document.getElementById('department').value = record.department;
+
+            if (record.fileName) {
+                document.getElementById('fileName').textContent = record.fileName;
+                document.getElementById('filePreview').classList.remove('hidden');
+            }
+        }
+
+        function populateDepartmentSelect() {
+            var select = document.getElementById('department');
+            var currentValue = select.value;
+
+            while (select.children.length > 1) {
+                select.removeChild(select.lastChild);
+            }
+
+            departments.forEach(function(dept) {
+                var option = document.createElement('option');
+                option.value = dept.name;
+                option.textContent = dept.name;
+                select.appendChild(option);
+            });
+
+            var deptNames = departments.map(function(d) { return d.name; });
+            if (currentValue && deptNames.indexOf(currentValue) !== -1) {
+                select.value = currentValue;
+            }
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            var saveBtn = document.getElementById('saveBtn');
+            var saveSpinner = document.getElementById('saveSpinner');
+            var saveText = document.getElementById('saveText');
+
+            saveSpinner.classList.remove('hidden');
+            saveText.textContent = 'กำลังบันทึก...';
+            saveBtn.disabled = true;
+
+            var recordData = {
+                id: editingRecordId,
+                recordNumber: document.getElementById('recordNumber').value,
+                date: document.getElementById('recordDate').value,
+                teacherName: document.getElementById('teacherName').value,
+                subject: document.getElementById('recordSubject').value,
+                department: document.getElementById('department').value
+            };
+
+            if (editingIndex >= 0 && !selectedFile) {
+                recordData.fileName = records[editingIndex].fileName;
+                recordData.fileUrl = records[editingIndex].fileUrl;
+                recordData.fileId = records[editingIndex].fileId;
+            }
+
+            if (selectedFile) {
+                fileToBase64(selectedFile, function(base64Data) {
+                    var fileData = {
+                        name: selectedFile.name,
+                        data: base64Data,
+                        mimeType: selectedFile.type
+                    };
+
+                    google.script.run
+                        .withSuccessHandler(function(result) {
+                            if (result.success) {
+                                refreshDataAfterSave(recordData, saveBtn, saveSpinner, saveText);
+                            } else {
+                                resetSaveButton(saveBtn, saveSpinner, saveText);
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'เกิดข้อผิดพลาด',
+                                    text: result.message || 'ไม่สามารถบันทึกข้อมูลได้',
+                                    confirmButtonText: 'ตกลง'
+                                });
+                            }
+                        })
+                        .withFailureHandler(function(error) {
+                            resetSaveButton(saveBtn, saveSpinner, saveText);
+                            handleError(error);
+                        })
+                        .saveRecord(recordData, fileData);
+                });
+            } else {
+                google.script.run
+                    .withSuccessHandler(function(result) {
+                        if (result.success) {
+                            refreshDataAfterSave(recordData, saveBtn, saveSpinner, saveText);
+                        } else {
+                            resetSaveButton(saveBtn, saveSpinner, saveText);
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'เกิดข้อผิดพลาด',
+                                text: result.message || 'ไม่สามารถบันทึกข้อมูลได้',
+                                confirmButtonText: 'ตกลง'
+                            });
+                        }
+                    })
+                    .withFailureHandler(function(error) {
+                        resetSaveButton(saveBtn, saveSpinner, saveText);
+                        handleError(error);
+                    })
+                    .saveRecord(recordData, null);
+            }
+        }
+
+        function refreshDataAfterSave(recordData, saveBtn, saveSpinner, saveText) {
+    // ใช้ Promise.all เพื่อโหลดข้อมูลใหม่พร้อมกันหลังจากบันทึก
+    Promise.all([
+        new Promise((resolve, reject) => {
+            google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .getAllRecords();
+        }),
+        new Promise((resolve, reject) => {
+            google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .getCurrentNumberSet();
+        })
+    ])
+    .then(([recordsResult, currentSetResult]) => {
+        records = recordsResult || [];
+        filteredRecords = records.slice();
+        currentNumberSet = currentSetResult;
+
+        resetSaveButton(saveBtn, saveSpinner, saveText);
+        updateDashboard();
+        applyFilters();
+        populateFilters();
+        closeModal();
+
+        Swal.fire({
+            icon: 'success',
+            title: 'สำเร็จ!',
+            text: editingIndex >= 0 ? 'แก้ไขบันทึกข้อความเรียบร้อยแล้ว' : 'เพิ่มบันทึกข้อความเรียบร้อยแล้ว',
+            timer: 1500,
+            showConfirmButton: false
+        });
+    })
+    .catch((error) => {
+        resetSaveButton(saveBtn, saveSpinner, saveText);
+        handleError(error);
+    });
+}
+
+        function resetSaveButton(saveBtn, saveSpinner, saveText) {
+            saveSpinner.classList.add('hidden');
+            saveText.textContent = 'บันทึก';
+            saveBtn.disabled = false;
+        }
+
+        function deleteRecord(index) {
+            Swal.fire({
+                title: 'ยืนยันการลบ',
+                text: 'คุณต้องการลบบันทึกข้อความนี้หรือไม่?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#D32F2F',
+                cancelButtonColor: '#6B7280',
+                confirmButtonText: 'ลบ',
+                cancelButtonText: 'ยกเลิก'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    showLoadingOverlay();
+
+                    google.script.run
+                        .withSuccessHandler(function(result) {
+                            if (result.success) {
+                                google.script.run
+                                    .withSuccessHandler(function(result) {
+                                        records = result || [];
+                                        filteredRecords = records.slice();
+                                        hideLoadingOverlay();
+                                        updateDashboard();
+                                        applyFilters();
+                                        populateFilters();
+
+                                        Swal.fire({
+                                            icon: 'success',
+                                            title: 'ลบสำเร็จ!',
+                                            text: 'ลบบันทึกข้อความเรียบร้อยแล้ว',
+                                            timer: 1500,
+                                            showConfirmButton: false
+                                        });
+                                    })
+                                    .withFailureHandler(handleError)
+                                    .getAllRecords();
+                            } else {
+                                hideLoadingOverlay();
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'เกิดข้อผิดพลาด',
+                                    text: result.message || 'ไม่สามารถลบได้',
+                                    confirmButtonText: 'ตกลง'
+                                });
+                            }
+                        })
+                        .withFailureHandler(handleError)
+                        .deleteRecord(records[index].id);
+                }
+            });
+        }
+
+        function openDepartmentModal() {
+            document.getElementById('departmentModal').classList.remove('hidden');
+        }
+
+        function closeDepartmentModal() {
+            document.getElementById('departmentModal').classList.add('hidden');
+            document.getElementById('newDepartmentName').value = '';
+        }
+
+        function handleDepartmentSubmit(e) {
+            e.preventDefault();
+            var newDepartment = document.getElementById('newDepartmentName').value.trim();
+
+            if (!newDepartment) {
+                return;
+            }
+
+            var exists = departments.some(function(dept) {
+                return dept.name === newDepartment;
+            });
+
+            if (exists) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ชื่อฝ่ายงานซ้ำ',
+                    text: 'ชื่อฝ่ายงานนี้มีอยู่แล้ว',
+                    confirmButtonText: 'ตกลง'
+                });
+                return;
+            }
+
+            showLoadingOverlay();
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    if (result.success) {
+                        google.script.run
+                            .withSuccessHandler(function(depts) {
+                                departments = depts || [];
+                                hideLoadingOverlay();
+                                populateDepartmentSelect();
+                                populateFilters();
+                                updateDashboard();
+                                closeDepartmentModal();
+
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'สำเร็จ!',
+                                    text: 'เพิ่มฝ่ายงานใหม่เรียบร้อยแล้ว',
+                                    timer: 1500,
+                                    showConfirmButton: false
+                                });
+                            })
+                            .withFailureHandler(handleError)
+                            .getAllDepartments();
+                    } else {
+                        hideLoadingOverlay();
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'เกิดข้อผิดพลาด',
+                            text: result.message || 'ไม่สามารถเพิ่มฝ่ายงานได้',
+                            confirmButtonText: 'ตกลง'
+                        });
+                    }
+                })
+                .withFailureHandler(handleError)
+                .saveDepartment(newDepartment);
+        }
+
+        function deleteDepartment() {
+            var selectedDepartment = document.getElementById('department').value;
+
+            if (!selectedDepartment) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณาเลือกฝ่ายงาน',
+                    text: 'กรุณาเลือกฝ่ายงานที่ต้องการลบก่อน',
+                    confirmButtonText: 'ตกลง'
+                });
+                return;
+            }
+
+            var recordsUsingDept = records.filter(function(r) {
+                return r.department === selectedDepartment;
+            });
+
+            if (recordsUsingDept.length > 0) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ไม่สามารถลบได้',
+                    text: 'มีบันทึกข้อความ ' + recordsUsingDept.length + ' รายการที่ใช้ฝ่ายงานนี้อยู่ กรุณาลบหรือแก้ไขบันทึกเหล่านั้นก่อน',
+                    confirmButtonText: 'ตกลง'
+                });
+                return;
+            }
+
+            Swal.fire({
+                title: 'ยืนยันการลบฝ่ายงาน',
+                text: 'คุณต้องการลบฝ่ายงาน "' + selectedDepartment + '" หรือไม่?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#D32F2F',
+                cancelButtonColor: '#6B7280',
+                confirmButtonText: 'ลบ',
+                cancelButtonText: 'ยกเลิก'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    showLoadingOverlay();
+
+                    google.script.run
+                        .withSuccessHandler(function(result) {
+                            if (result.success) {
+                                google.script.run
+                                    .withSuccessHandler(function(depts) {
+                                        departments = depts || [];
+                                        hideLoadingOverlay();
+                                        populateDepartmentSelect();
+                                        populateFilters();
+                                        updateDashboard();
+
+                                        Swal.fire({
+                                            icon: 'success',
+                                            title: 'ลบสำเร็จ!',
+                                            text: 'ลบฝ่ายงานเรียบร้อยแล้ว',
+                                            timer: 1500,
+                                            showConfirmButton: false
+                                        });
+                                    })
+                                    .withFailureHandler(handleError)
+                                    .getAllDepartments();
+                            } else {
+                                hideLoadingOverlay();
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'เกิดข้อผิดพลาด',
+                                    text: result.message || 'ไม่สามารถลบฝ่ายงานได้',
+                                    confirmButtonText: 'ตกลง'
+                                });
+                            }
+                        })
+                        .withFailureHandler(handleError)
+                        .deleteDepartment(selectedDepartment);
+                }
+            });
+        }
+
+        function updateDashboard() {
+            var dashboardCards = document.getElementById('dashboardCards');
+            dashboardCards.innerHTML = '';
+
+            var totalCard = createDashboardCard(
+                'ทะเบียนทั้งหมด',
+                records.length,
+                'fas fa-file-alt',
+                'gradient-card',
+                'purple-200'
+            );
+            dashboardCards.appendChild(totalCard);
+
+            var gradientClasses = ['gradient-orange', 'gradient-red', 'gradient-blue', 'bg-gradient-to-br from-green-500 to-green-600', 'bg-gradient-to-br from-pink-500 to-pink-600', 'bg-gradient-to-br from-indigo-500 to-indigo-600'];
+            var textColors = ['orange-200', 'red-200', 'blue-200', 'green-200', 'pink-200', 'indigo-200'];
+            var icons = ['fas fa-graduation-cap', 'fas fa-dollar-sign', 'fas fa-users', 'fas fa-cogs', 'fas fa-briefcase', 'fas fa-building'];
+
+            departments.forEach(function(dept, index) {
+                var count = records.filter(function(r) {
+                    return r.department === dept.name;
+                }).length;
+                var gradientClass = gradientClasses[index % gradientClasses.length];
+                var textColor = textColors[index % textColors.length];
+                var icon = icons[index % icons.length];
+
+                var card = createDashboardCard(dept.name, count, icon, gradientClass, textColor);
+                dashboardCards.appendChild(card);
+            });
+        }
+
+        function createDashboardCard(title, count, iconClass, gradientClass, textColorClass) {
+            var card = document.createElement('div');
+            card.className = gradientClass + ' text-white p-6 rounded-xl shadow-lg';
+
+            card.innerHTML =
+                '<div class="flex items-center justify-between">' +
+                    '<div>' +
+                        '<p class="text-' + textColorClass + ' text-sm">' + title + '</p>' +
+                        '<p class="text-3xl font-bold">' + count + '</p>' +
+                    '</div>' +
+                    '<i class="' + iconClass + ' text-4xl text-' + textColorClass + '"></i>' +
+                '</div>';
+
+            return card;
+        }
+
+        function populateFilters() {
+            var teacherFilter = document.getElementById('filterTeacher');
+            var teachers = [];
+            var teacherMap = {};
+
+            records.forEach(function(r) {
+                if (r.teacherName && !teacherMap[r.teacherName]) {
+                    teachers.push(r.teacherName);
+                    teacherMap[r.teacherName] = true;
+                }
+            });
+
+            teacherFilter.innerHTML = '<option value="">ทั้งหมด</option>';
+            teachers.forEach(function(teacher) {
+                var option = document.createElement('option');
+                option.value = teacher;
+                option.textContent = teacher;
+                teacherFilter.appendChild(option);
+            });
+
+            var departmentFilter = document.getElementById('filterDepartment');
+            departmentFilter.innerHTML = '<option value="">ทั้งหมด</option>';
+            departments.forEach(function(dept) {
+                var option = document.createElement('option');
+                option.value = dept.name;
+                option.textContent = dept.name;
+                departmentFilter.appendChild(option);
+            });
+        }
+
+        function applyFilters() {
+            var searchSubject = document.getElementById('searchSubject').value.toLowerCase();
+            var filterTeacher = document.getElementById('filterTeacher').value;
+            var filterDepartment = document.getElementById('filterDepartment').value;
+            var dateFrom = document.getElementById('dateFrom').value;
+            var dateTo = document.getElementById('dateTo').value;
+
+            filteredRecords = records.filter(function(record) {
+                var matchSubject = !searchSubject || record.subject.toLowerCase().indexOf(searchSubject) !== -1;
+                var matchTeacher = !filterTeacher || record.teacherName === filterTeacher;
+                var matchDepartment = !filterDepartment || record.department === filterDepartment;
+                var matchDateFrom = !dateFrom || record.date >= dateFrom;
+                var matchDateTo = !dateTo || record.date <= dateTo;
+
+                return matchSubject && matchTeacher && matchDepartment && matchDateFrom && matchDateTo;
+            });
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        function clearFilters() {
+            document.getElementById('searchSubject').value = '';
+            document.getElementById('filterTeacher').value = '';
+            document.getElementById('filterDepartment').value = '';
+            document.getElementById('dateFrom').value = '';
+            document.getElementById('dateTo').value = '';
+
+            filteredRecords = records.slice();
+            currentPage = 1;
+            renderTable();
+        }
+
+        function sortTable(field) {
+            if (sortField === field) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortField = field;
+                sortDirection = 'asc';
+            }
+
+            filteredRecords.sort(function(a, b) {
+                var aVal, bVal;
+
+                if (field === 'index') {
+                    aVal = records.indexOf(a);
+                    bVal = records.indexOf(b);
+                } else {
+                    aVal = a[field];
+                    bVal = b[field];
+                }
+
+                if (sortDirection === 'asc') {
+                    return aVal > bVal ? 1 : -1;
+                } else {
+                    return aVal < bVal ? 1 : -1;
+                }
+            });
+
+            renderTable();
+        }
+
+        function renderTable() {
+            var tbody = document.getElementById('recordsTableBody');
+            var startIndex = (currentPage - 1) * recordsPerPage;
+            var endIndex = startIndex + recordsPerPage;
+            var pageRecords = filteredRecords.slice(startIndex, endIndex);
+
+            tbody.innerHTML = '';
+
+            pageRecords.forEach(function(record, index) {
+                var originalIndex = records.indexOf(record);
+                var row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+
+                var dateObj = new Date(record.date);
+                var formattedDate = dateObj.toLocaleDateString('th-TH');
+
+                row.innerHTML =
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' + (startIndex + index + 1) + '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' + record.recordNumber + '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' + formattedDate + '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap">' +
+                        '<span class="px-2 py-1 text-xs font-medium rounded-full text-white ' + getTeacherBadgeColor(record.teacherName) + '">' + record.teacherName + '</span>' +
+                    '</td>' +
+                    '<td class="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">' + record.subject + '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap">' +
+                        '<span class="px-2 py-1 text-xs font-medium rounded-full text-white ' + getDepartmentBadgeColor(record.department) + '">' + record.department + '</span>' +
+                    '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm">' +
+                        (record.fileName ? '<a href="' + record.fileUrl + '" target="_blank" class="text-purple-600 hover:text-purple-800 flex items-center space-x-1"><i class="fas fa-file"></i><span>ดูไฟล์</span></a>' : '<span class="text-gray-400">ไม่มีไฟล์</span>') +
+                    '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">' +
+                        '<button onclick="openModal(' + originalIndex + ')" class="text-blue-600 hover:text-blue-800"><i class="fas fa-edit"></i></button>' +
+                        '<button onclick="deleteRecord(' + originalIndex + ')" class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>' +
+                    '</td>';
+
+                tbody.appendChild(row);
+            });
+
+            updatePagination();
+        }
+
+        function getTeacherBadgeColor(teacher) {
+            var colors = ['badge-purple', 'badge-blue', 'badge-orange', 'badge-red'];
+            var hash = 0;
+            for (var i = 0; i < teacher.length; i++) {
+                hash += teacher.charCodeAt(i);
+            }
+            return colors[hash % colors.length];
+        }
+
+        function getDepartmentBadgeColor(department) {
+            var colorMap = {
+                'งานบริหารวิชาการ': 'badge-orange',
+                'งานบริหารงบประมาณ': 'badge-red',
+                'งานบริหารบุคลากร': 'badge-blue',
+                'งานบริหารทั่วไป': 'badge-purple'
+            };
+            return colorMap[department] || 'badge-purple';
+        }
+
+        function updatePagination() {
+            var totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+            var pageInfo = document.getElementById('pageInfo');
+            var prevBtn = document.getElementById('prevPage');
+            var nextBtn = document.getElementById('nextPage');
+
+            pageInfo.textContent = 'หน้า ' + currentPage + ' จาก ' + totalPages;
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === totalPages || totalPages === 0;
+        }
+
+        function changePage(direction) {
+            var totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+            var newPage = currentPage + direction;
+
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderTable();
+            }
+        }
+
+        function showStatsPage() {
+            document.getElementById('homePage').classList.add('hidden');
+            document.getElementById('statsPage').classList.remove('hidden');
+
+            setTimeout(function() {
+                initCharts();
+            }, 100);
+        }
+
+        function showHomePage() {
+            document.getElementById('statsPage').classList.add('hidden');
+            document.getElementById('adminPage').classList.add('hidden');
+            document.getElementById('homePage').classList.remove('hidden');
+        }
+
+        function initCharts() {
+            initDepartmentChart();
+            initTimelineChart();
+            initAcademicYearChart();
+        }
+
+        function initDepartmentChart() {
+            var ctx = document.getElementById('departmentChart').getContext('2d');
+
+            if (departmentChart) {
+                departmentChart.destroy();
+            }
+
+            var departmentCounts = departments.map(function(dept) {
+                return records.filter(function(r) {
+                    return r.department === dept.name;
+                }).length;
+            });
+
+            var departmentNames = departments.map(function(dept) {
+                return dept.name;
+            });
+
+            departmentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: departmentNames,
+                    datasets: [{
+                        label: 'จำนวนบันทึก',
+                        data: departmentCounts,
+                        backgroundColor: [
+                            '#1E3A8A',
+                            '#60A5FA',
+                            '#FDBA74',
+                            '#F472B6',
+                            '#8B5CF6'
+                        ],
+                        borderColor: [
+                            '#1E3A8A',
+                            '#60A5FA',
+                            '#FDBA74',
+                            '#F472B6',
+                            '#8B5CF6'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initTimelineChart() {
+            updateTimelineChart();
+        }
+
+        function updateTimelineChart() {
+            var ctx = document.getElementById('timelineChart').getContext('2d');
+            var timeFilter = document.getElementById('timeFilter').value;
+
+            if (timelineChart) {
+                timelineChart.destroy();
+            }
+
+            var timeData = getTimelineData(timeFilter);
+
+            timelineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timeData.labels,
+                    datasets: [{
+                        label: 'จำนวนบันทึก',
+                        data: timeData.data,
+                        borderColor: '#4A2C6D',
+                        backgroundColor: 'rgba(74, 44, 109, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function getTimelineData(filter) {
+            var now = new Date();
+            var labels = [];
+            var data = [];
+
+            if (filter === 'day') {
+                for (var i = 6; i >= 0; i--) {
+                    var date = new Date(now);
+                    date.setDate(date.getDate() - i);
+                    var dateStr = date.toISOString().split('T')[0];
+                    labels.push(date.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }));
+                    var count = records.filter(function(r) {
+                        return r.date === dateStr;
+                    }).length;
+                    data.push(count);
+                }
+            } else if (filter === 'week') {
+                for (var i = 7; i >= 0; i--) {
+                    var startDate = new Date(now);
+                    startDate.setDate(startDate.getDate() - (i * 7) - startDate.getDay());
+                    var endDate = new Date(startDate);
+                    endDate.setDate(endDate.getDate() + 6);
+
+                    labels.push('สัปดาห์ ' + (8 - i));
+                    var count = records.filter(function(r) {
+                        var recordDate = new Date(r.date);
+                        return recordDate >= startDate && recordDate <= endDate;
+                    }).length;
+                    data.push(count);
+                }
+            } else if (filter === 'month') {
+                for (var i = 11; i >= 0; i--) {
+                    var date = new Date(now);
+                    date.setMonth(date.getMonth() - i);
+                    var monthStr = date.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' });
+                    labels.push(monthStr);
+
+                    var count = records.filter(function(r) {
+                        var recordDate = new Date(r.date);
+                        return recordDate.getMonth() === date.getMonth() &&
+                               recordDate.getFullYear() === date.getFullYear();
+                    }).length;
+                    data.push(count);
+                }
+            } else if (filter === 'year') {
+                for (var i = 4; i >= 0; i--) {
+                    var year = now.getFullYear() - i;
+                    labels.push(year.toString());
+                    var count = records.filter(function(r) {
+                        return new Date(r.date).getFullYear() === year;
+                    }).length;
+                    data.push(count);
+                }
+            }
+
+            return { labels: labels, data: data };
+        }
+
+        function initAcademicYearChart() {
+            var ctx = document.getElementById('academicYearChart').getContext('2d');
+
+            if (academicYearChart) {
+                academicYearChart.destroy();
+            }
+
+            var academicYearsMap = {};
+            records.forEach(function(record) {
+                var parts = record.recordNumber.split('/');
+                if (parts.length > 1) {
+                    var year = parseInt(parts[1]);
+                    if (year) {
+                        academicYearsMap[year] = (academicYearsMap[year] || 0) + 1;
+                    }
+                }
+            });
+
+            var academicYears = Object.keys(academicYearsMap).map(function(k) {
+                return parseInt(k);
+            }).sort(function(a, b) {
+                return a - b;
+            });
+
+            var yearCounts = academicYears.map(function(year) {
+                return academicYearsMap[year];
+            });
+
+            var colors = academicYears.map(function(year, index) {
+                var hue = (index * 137.5) % 360;
+                return 'hsl(' + hue + ', 70%, 50%)';
+            });
+
+            var yearLabels = academicYears.map(function(year) {
+                return 'ปี ' + year;
+            });
+
+            academicYearChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: yearLabels,
+                    datasets: [{
+                        label: 'จำนวนบันทึก',
+                        data: yearCounts,
+                        backgroundColor: colors,
+                        borderColor: colors.map(function(color) {
+                            return color.replace('50%', '40%');
+                        }),
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    var total = context.dataset.data.reduce(function(a, b) {
+                                        return a + b;
+                                    }, 0);
+                                    var percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    return context.label + ': ' + context.parsed + ' รายการ (' + percentage + '%)';
+                                }
+                            }
+                        }
+                    },
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        window.openModal = openModal;
+        window.deleteRecord = deleteRecord;
+        window.sortTable = sortTable;
+        window.openNumberSetModal = openNumberSetModal;
+        window.setCurrentNumberSet = setCurrentNumberSet;
+        window.deleteNumberSet = deleteNumberSet;
+    </script>
+</body>
+</html>
